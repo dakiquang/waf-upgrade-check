@@ -2,7 +2,7 @@ import json
 from pathlib import Path
 
 import pytest
-from botocore.exceptions import EndpointConnectionError, NoCredentialsError
+from botocore.exceptions import EndpointConnectionError, NoCredentialsError, ParamValidationError
 from botocore.stub import Stubber
 
 from waf_upgrade_check import __version__, aws
@@ -532,6 +532,26 @@ def test_check_rule_group_transport_error_notes_not_checked(
     assert [f["details"]["rule"] for f in findings if f["code"] == "label-no-longer-emitted"] == [
         "BlockLegacyLabel"
     ]
+
+
+@pytest.mark.parametrize(
+    "error",
+    [NoCredentialsError(), ParamValidationError(report="Invalid length for parameter ARN")],
+)
+def test_check_rule_group_credential_or_parameter_error_exits_2(
+    stub, load_fixture, tmp_path, monkeypatch, capsys, error
+):
+    path = _web_acl_with_references(tmp_path, load_fixture, "Own-Rules")
+
+    def failing(client, arn):
+        raise error
+
+    monkeypatch.setattr(aws, "get_rule_group", failing)
+
+    assert main(["check", "--web-acl-file", path, "--format", "json"]) == 2
+    captured = capsys.readouterr()
+    assert captured.out == ""
+    assert "Traceback" not in captured.err
 
 
 def test_check_bundle_matches_api_mode_with_referenced_rule_group(

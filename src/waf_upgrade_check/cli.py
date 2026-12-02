@@ -9,7 +9,8 @@ import sys
 from collections.abc import Iterable, Sequence
 from typing import Any, TextIO
 
-from botocore.exceptions import BotoCoreError, ClientError
+from botocore.exceptions import BotoCoreError, ClientError, HTTPClientError
+from botocore.exceptions import ConnectionError as BotoConnectionError
 
 from . import __version__, aws
 from .bundle import BundleError, load_bundle
@@ -242,7 +243,8 @@ def _api_inputs(
         tried.add(reference.arn)
         try:
             referenced[reference.arn] = aws.get_rule_group(client, reference.arn)["RuleGroup"]
-        except (BotoCoreError, ClientError):
+        # Transport failures only: credential and parameter errors still exit 2.
+        except (BotoConnectionError, HTTPClientError, ClientError):
             continue
 
     refs = managed_references(web_acl)
