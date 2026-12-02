@@ -2,7 +2,7 @@ import json
 from pathlib import Path
 
 import pytest
-from botocore.exceptions import NoCredentialsError
+from botocore.exceptions import EndpointConnectionError, NoCredentialsError, ParamValidationError
 from botocore.stub import Stubber
 
 from waf_upgrade_check import __version__, aws
@@ -510,6 +510,48 @@ def test_check_rule_group_client_error_notes_not_checked(stub, load_fixture, tmp
     assert [f["details"]["rule"] for f in findings if f["code"] == "label-no-longer-emitted"] == [
         "BlockLegacyLabel"
     ]
+
+
+def test_check_rule_group_transport_error_notes_not_checked(
+    stub, load_fixture, tmp_path, monkeypatch, capsys
+):
+    path = _web_acl_with_references(tmp_path, load_fixture, "Own-Rules")
+
+    def unreachable(client, arn):
+        raise EndpointConnectionError(endpoint_url="https://wafv2.us-east-1.amazonaws.com")
+
+    monkeypatch.setattr(aws, "get_rule_group", unreachable)
+    _add_file_responses(stub, load_fixture)
+
+    assert main(["check", "--web-acl-file", path, "--format", "json"]) == 1
+
+    findings = json.loads(capsys.readouterr().out)
+    assert [f["details"] for f in findings if f["code"] == "rule-group-not-checked"] == [
+        {"rule": "Own-Rules", "arn": ARN}
+    ]
+    assert [f["details"]["rule"] for f in findings if f["code"] == "label-no-longer-emitted"] == [
+        "BlockLegacyLabel"
+    ]
+
+
+@pytest.mark.parametrize(
+    "error",
+    [NoCredentialsError(), ParamValidationError(report="Invalid length for parameter ARN")],
+)
+def test_check_rule_group_credential_or_parameter_error_exits_2(
+    stub, load_fixture, tmp_path, monkeypatch, capsys, error
+):
+    path = _web_acl_with_references(tmp_path, load_fixture, "Own-Rules")
+
+    def failing(client, arn):
+        raise error
+
+    monkeypatch.setattr(aws, "get_rule_group", failing)
+
+    assert main(["check", "--web-acl-file", path, "--format", "json"]) == 2
+    captured = capsys.readouterr()
+    assert captured.out == ""
+    assert "Traceback" not in captured.err
 
 
 def test_check_bundle_matches_api_mode_with_referenced_rule_group(
