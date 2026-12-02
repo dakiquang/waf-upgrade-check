@@ -2,7 +2,7 @@ import json
 from pathlib import Path
 
 import pytest
-from botocore.exceptions import NoCredentialsError
+from botocore.exceptions import EndpointConnectionError, NoCredentialsError
 from botocore.stub import Stubber
 
 from waf_upgrade_check import __version__, aws
@@ -506,6 +506,28 @@ def test_check_rule_group_client_error_notes_not_checked(stub, load_fixture, tmp
             "its rules were not checked",
             "details": {"rule": "Own-Rules", "arn": ARN},
         }
+    ]
+    assert [f["details"]["rule"] for f in findings if f["code"] == "label-no-longer-emitted"] == [
+        "BlockLegacyLabel"
+    ]
+
+
+def test_check_rule_group_transport_error_notes_not_checked(
+    stub, load_fixture, tmp_path, monkeypatch, capsys
+):
+    path = _web_acl_with_references(tmp_path, load_fixture, "Own-Rules")
+
+    def unreachable(client, arn):
+        raise EndpointConnectionError(endpoint_url="https://wafv2.us-east-1.amazonaws.com")
+
+    monkeypatch.setattr(aws, "get_rule_group", unreachable)
+    _add_file_responses(stub, load_fixture)
+
+    assert main(["check", "--web-acl-file", path, "--format", "json"]) == 1
+
+    findings = json.loads(capsys.readouterr().out)
+    assert [f["details"] for f in findings if f["code"] == "rule-group-not-checked"] == [
+        {"rule": "Own-Rules", "arn": ARN}
     ]
     assert [f["details"]["rule"] for f in findings if f["code"] == "label-no-longer-emitted"] == [
         "BlockLegacyLabel"

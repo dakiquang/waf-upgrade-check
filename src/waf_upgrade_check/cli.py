@@ -242,7 +242,7 @@ def _api_inputs(
         tried.add(reference.arn)
         try:
             referenced[reference.arn] = aws.get_rule_group(client, reference.arn)["RuleGroup"]
-        except ClientError:
+        except (BotoCoreError, ClientError):
             continue
 
     refs = managed_references(web_acl)
