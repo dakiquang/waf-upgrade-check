@@ -243,7 +243,7 @@ def _api_inputs(
         tried.add(reference.arn)
         try:
             referenced[reference.arn] = aws.get_rule_group(client, reference.arn)["RuleGroup"]
-        # Transport failures only: credential and parameter errors still exit 2.
+        # Transport and API errors: group not checked. Local credential/parameter errors exit 2.
         except (BotoConnectionError, HTTPClientError, ClientError):
             continue
 
