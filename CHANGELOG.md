@@ -6,6 +6,8 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+## [0.2.0] - 2026-12-03
+
 ### Added
 
 - `check` reports `labels-not-listed` (warning) when the version in use lists no `AvailableLabels` and a later rule in the web ACL matches a label, so label changes could not be checked.
@@ -34,5 +36,6 @@ All notable changes to this project are documented here. The format follows
 - The README is organized around use with the AWS MCP Server, and adds a GitHub Actions example, a read-only IAM policy and the known limits.
 - Known limits in the README include versions such as `AWSManagedRulesCommonRuleSet` `Version_1.0` that return no `AvailableLabels`.
 
-[Unreleased]: https://github.com/dakiquang/waf-upgrade-check/compare/v0.1.0...HEAD
+[Unreleased]: https://github.com/dakiquang/waf-upgrade-check/compare/v0.2.0...HEAD
+[0.2.0]: https://github.com/dakiquang/waf-upgrade-check/compare/v0.1.0...v0.2.0
 [0.1.0]: https://github.com/dakiquang/waf-upgrade-check/releases/tag/v0.1.0
