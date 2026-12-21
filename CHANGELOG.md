@@ -6,25 +6,22 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
-### Fixed
-
-- `check --bundle` no longer passes with exit `0` when the bundle lacks a description of the default version that the target needs, for example a bundle collected with `--target latest` and checked with the default target. It now exits `2` and asks to run `collect-script` again. A missing default is still reported as `default-not-describable` when it is not listed or the snippet recorded that AWS refused to describe it.
-
-### Added
-
-- Bundles record, per rule group, the versions AWS refused to describe in the optional key `undescribable`. The bundle format stays `waf-upgrade-check/bundle/v1`.
-
-## [0.2.0] - 2026-12-03
+## [0.2.0] - 2026-12-21
 
 ### Added
 
 - `check` reports `labels-not-listed` (warning) when the version in use lists no `AvailableLabels` and a later rule in the web ACL matches a label, so label changes could not be checked.
 - `check` checks the label rules in your own rule groups that the web ACL references with `RuleGroupReferenceStatement`: they count as label consumers at the priority of the referencing rule and are named `<rule group name>/<rule name>` in findings. API mode reads each rule group once with `GetRuleGroup` by ARN; bundles carry them in the optional key `referenced_rule_groups` (ARN to `GetRuleGroup` response), which `collect-script` collects. The bundle format stays `waf-upgrade-check/bundle/v1`.
 - `check` reports `rule-group-not-checked` (warning) for a rule that references a rule group that could not be read or is missing from the bundle.
+- Bundles record, per rule group, the versions AWS refused to describe in the optional key `undescribable`. The bundle format stays `waf-upgrade-check/bundle/v1`.
 
 ### Changed
 
 - The read-only IAM policy needs `wafv2:GetRuleGroup`. Without it, `check` and the snippet still run and report `rule-group-not-checked`.
+
+### Fixed
+
+- `check --bundle` no longer passes with exit `0` when the bundle lacks a description of the default version that the target needs, for example a bundle collected with `--target latest` and checked with the default target. It now exits `2` and asks to run `collect-script` again. A missing default is still reported as `default-not-describable` when it is not listed or the snippet recorded that AWS refused to describe it. A bundle collected before this release whose listed default AWS refused to describe now also exits `2`: collect it again.
 
 ## [0.1.0] - 2026-11-14
 
