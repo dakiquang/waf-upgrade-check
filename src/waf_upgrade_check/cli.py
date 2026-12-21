@@ -282,8 +282,13 @@ def _bundle_inputs(
     listed = {group: (c.default, c.available) for group, c in bundle.catalogs.items()}
     for group, version in _needed_versions(managed_references(bundle.web_acl), listed, args.target):
         catalog = bundle.catalogs[group]
-        # A default absent from the bundle could not be described: check reports it.
-        if version != catalog.default and version not in catalog.versions:
+        if version in catalog.versions:
+            continue
+        # A missing default is fine only when AWS could not describe it (check reports it):
+        # it is not listed, or the snippet recorded the refusal. Otherwise it was not collected.
+        listed_names = {name for name, _ in catalog.available}
+        refused = version not in listed_names or version in bundle.undescribable[group]
+        if version != catalog.default or not refused:
             raise UsageError(
                 f"bundle file {args.bundle} has no description of {group} version {version}; "
                 f"describe it or run collect-script again with --target {args.target}"

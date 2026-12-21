@@ -334,6 +334,7 @@ def test_check_bundle_missing_listed_default_warns(
 ):
     bundle["web_acl"] = load_fixture("web_acl_clean.json")
     del _versions(bundle)["Version_1.1"]
+    bundle["rule_groups"][GROUP]["undescribable"] = ["Version_1.1"]
     # --bundle ignores --scope, --region and --profile, even a combination API mode rejects.
     options = ["--scope", "CLOUDFRONT", "--region", "eu-west-1", "--profile", "unused"]
 
@@ -428,3 +429,46 @@ def test_check_clean_bundle_referenced_rule_group_missing_exits_0(
         NOT_CHECKED,
         "Summary: 0 error(s), 1 warning(s), 0 info",
     ]
+
+
+def test_check_bundle_listed_default_not_collected_exits_2(
+    no_client, bundle, load_fixture, tmp_path, capsys
+):
+    # Collected with another --target: the default is listed but was never described,
+    # so checking it against the default would skip the comparisons and wrongly pass.
+    bundle["web_acl"] = load_fixture("web_acl_clean.json")
+    del _versions(bundle)["Version_1.1"]
+    path = _write(tmp_path, bundle)
+
+    assert main(["check", "--bundle", path]) == 2
+
+    assert capsys.readouterr().err == (
+        f"waf-upgrade-check: error: bundle file {path} has no description of {GROUP} "
+        "version Version_1.1; describe it or run collect-script again with --target default\n"
+    )
+
+
+def test_check_bundle_unlisted_default_without_record_warns(
+    no_client, bundle, load_fixture, tmp_path, capsys
+):
+    # Bundles collected before the undescribable key: an unlisted default still only warns.
+    bundle["web_acl"] = load_fixture("web_acl_clean.json")
+    del _versions(bundle)["Version_1.1"]
+    listing = bundle["rule_groups"][GROUP]["list_versions"]
+    listing["Versions"] = [v for v in listing["Versions"] if v["Name"] != "Version_1.1"]
+
+    assert main(["check", "--bundle", _write(tmp_path, bundle)]) == 0
+
+    assert "default-not-describable" in capsys.readouterr().out
+
+
+def test_check_bundle_undescribable_not_a_list_exits_2(no_client, bundle, tmp_path, capsys):
+    bundle["rule_groups"][GROUP]["undescribable"] = "Version_1.1"
+    path = _write(tmp_path, bundle)
+
+    assert main(["check", "--bundle", path]) == 2
+
+    assert capsys.readouterr().err == (
+        f"waf-upgrade-check: error: bundle file {path} has rule_groups.{GROUP}.undescribable "
+        "that is not a list of strings\n"
+    )

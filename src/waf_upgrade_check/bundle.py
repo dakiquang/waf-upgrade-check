@@ -23,6 +23,8 @@ class Bundle:
     web_acl: dict[str, Any]
     catalogs: dict[str, RuleGroupCatalog]
     referenced: dict[str, dict[str, Any]]
+    # Versions per group that AWS refused to describe when the bundle was collected
+    undescribable: dict[str, frozenset[str]]
 
 
 def _object(path: str, parent: Mapping[str, Any], key: str, dotted: str) -> dict[str, Any]:
@@ -214,6 +216,17 @@ def _catalog(path: str, group: str, entry: Any) -> RuleGroupCatalog:
     return RuleGroupCatalog(default, tuple(available), described)
 
 
+def _undescribable(path: str, group: str, entry: Mapping[str, Any]) -> frozenset[str]:
+    """Return the optional ``undescribable`` list; bundles collected before it have none."""
+    names = entry.get("undescribable", [])
+    if not isinstance(names, list) or not all(isinstance(name, str) for name in names):
+        raise BundleError(
+            f"bundle file {path} has rule_groups.{group}.undescribable "
+            "that is not a list of strings"
+        )
+    return frozenset(names)
+
+
 def load_bundle(path: str) -> Bundle:
     """Read and validate a bundle file; raise ``BundleError`` naming the first problem."""
     try:
@@ -245,4 +258,7 @@ def load_bundle(path: str) -> Bundle:
                 f"bundle file {path} has no rule_groups entry for {ref.group}; "
                 "run collect-script again"
             )
-    return Bundle(web_acl, catalogs, _referenced(path, data))
+    undescribable = {
+        group: _undescribable(path, group, entry) for group, entry in rule_groups.items()
+    }
+    return Bundle(web_acl, catalogs, _referenced(path, data), undescribable)
