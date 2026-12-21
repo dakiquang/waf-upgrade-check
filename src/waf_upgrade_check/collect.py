@@ -92,6 +92,7 @@ for group in uses:
         if target_name is not None and target_name not in wanted:
             wanted.append(target_name)
     described = {}
+    undescribable = []
     for version_name in wanted:
         if version_name == default and default not in names:
             continue
@@ -103,9 +104,10 @@ for group in uses:
         except Exception as error:
             if version_name != default or "WAFNonexistentItemException" not in str(error):
                 raise
+            undescribable.append(version_name)
     rule_groups[group] = {"list_versions": {"CurrentDefaultVersion": default,
                                             "Versions": entries},
-                          "versions": described}
+                          "versions": described, "undescribable": undescribable}
 result = {"format": FORMAT, "scope": SCOPE, "web_acl": web_acl,
           "rule_groups": rule_groups, "referenced_rule_groups": referenced_rule_groups,
           "caller": {"account": identity.get("Account")}}

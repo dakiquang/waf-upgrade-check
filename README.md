@@ -128,6 +128,8 @@ Print a read-only Python snippet for the AWS MCP Server `run_script` tool. Run i
 
 The bundle also has the optional key `referenced_rule_groups`: the ARN of each rule group that the web ACL references with `RuleGroupReferenceStatement`, mapped to its `GetRuleGroup` response. A rule group the snippet cannot read is left out. `check` reports a rule group missing from the key, or a bundle without the key, as `rule-group-not-checked`. The format is unchanged, and bundles without the key stay valid.
 
+Each rule group entry also has the optional key `undescribable`: the versions AWS refused to describe (`WAFNonexistentItemException`) while the snippet ran. `check --bundle` accepts a default version that is missing from `versions` only when it is not listed or appears in `undescribable`, and reports it as `default-not-describable`; any other missing version, such as a default left out because the snippet was run with a different `--target`, is a usage error (exit 2).
+
 ```console
 $ waf-upgrade-check collect-script --web-acl example-web-acl --id ID --region eu-west-1 --target default
 $ waf-upgrade-check collect-script --web-acl-file web-acl.json --region eu-west-1

@@ -6,6 +6,14 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+### Fixed
+
+- `check --bundle` no longer passes with exit `0` when the bundle lacks a description of the default version that the target needs, for example a bundle collected with `--target latest` and checked with the default target. It now exits `2` and asks to run `collect-script` again. A missing default is still reported as `default-not-describable` when it is not listed or the snippet recorded that AWS refused to describe it.
+
+### Added
+
+- Bundles record, per rule group, the versions AWS refused to describe in the optional key `undescribable`. The bundle format stays `waf-upgrade-check/bundle/v1`.
+
 ## [0.2.0] - 2026-12-03
 
 ### Added
